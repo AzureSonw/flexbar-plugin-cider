@@ -4,7 +4,7 @@ Control Cider from Flexbar with album artwork, live playback progress, playback 
 
 [![Latest release](https://img.shields.io/github/v/release/AzureSonw/flexbar-plugin-cider?label=release&color=5865f2)](https://github.com/AzureSonw/flexbar-plugin-cider/releases/latest) [![Cider 4.0](https://img.shields.io/badge/Cider-4.0-ec4899)](#-quick-start) [![FlexDesigner 2.2.2+](https://img.shields.io/badge/FlexDesigner-2.2.2%2B-5865f2)](#-quick-start) [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#-downloads) [![macOS 15+ experimental](https://img.shields.io/badge/macOS-15%2B%20experimental-6b7280)](#-downloads) [![MIT License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[简体中文](README.zh-CN.md) · Current release: [v2.0.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.0.0)
+[简体中文](README.zh-CN.md) · Current release: [v2.1.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.1.0)
 
 ## ✨ Features
 
@@ -12,7 +12,7 @@ Control Cider from Flexbar with album artwork, live playback progress, playback 
 - **⏯️ Playback:** Previous, Play/Pause, and Next buttons.
 - **🎨 Appearance:** Optional play/pause icons on the cover, a custom timeline color, and system fonts with adjustable text size.
 - **🔊 Volume:** A native slider controls Cider's playback volume and follows changes made in Cider.
-- **🎧 Listening Mode:** Cycle **Off → Gaming → Unwind → Off**, or select each mode directly. All four controls stay synchronized with Cider.
+- **🎧 Listening Mode:** Cycle **Off → Gaming → Unwind → Cozy → Off**, or select a mode directly. All five controls stay synchronized with Cider.
 
 ## 🚀 Quick Start
 
@@ -70,12 +70,13 @@ With auto-hide enabled, using either Play/Pause control or changing playback dir
 | Play/Pause | Toggles playback. |
 | Next | Goes to the next track. |
 | Volume | Adjusts Cider's playback volume from 0–100%. |
-| Listening Mode | Cycles Off → Gaming → Unwind → Off. |
+| Listening Mode | Cycles Off → Gaming → Unwind → Cozy → Off. |
 | Listening Mode - Off | Selects Off. |
 | Listening Mode - Gaming | Selects Gaming. |
 | Listening Mode - Unwind | Selects Unwind. |
+| Listening Mode - Cozy | Selects Cozy, the warm café preset. |
 
-The cycle button shows the current mode; direct buttons highlight the active mode in blue. Icons: Off `close-box-outline`, Gaming `gamepad-variant-outline`, Unwind `bed-king-outline`.
+The cycle button shows the current mode. Direct buttons highlight the active mode in blue. Off uses `close-box-outline`, Gaming uses `gamepad-variant-outline`, Unwind uses `bed-king-outline`, and Cozy uses `coffee-outline`.
 
 The timeline cannot be dragged or used to seek. It hides when timing is unavailable or the key is too narrow. After resizing Now Playing, apply the change and upload the layout.
 

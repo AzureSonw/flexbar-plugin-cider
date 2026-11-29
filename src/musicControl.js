@@ -1,6 +1,6 @@
 const API_BASE = "http://127.0.0.1:10767/api/v1"
 const API_V2_BASE = "http://127.0.0.1:10767/api/v2"
-const LISTENING_MODES = ["off", "game", "antifatigue"]
+const LISTENING_MODES = ["off", "game", "antifatigue", "cozy"]
 let ciderToken = ""
 let cachedArtwork = { url: "", data: "" }
 
@@ -159,9 +159,14 @@ export async function getListeningMode() {
   }
 }
 
-export async function setListeningMode(mode) {
+export async function setListeningMode(mode, { skipUnsupportedCozy = false } = {}) {
   if (!LISTENING_MODES.includes(mode)) return null
-  const response = await request("/audio/listening-mode", "PATCH", ciderToken, { mode }, API_V2_BASE)
+  const token = ciderToken
+  const response = await request("/audio/listening-mode", "PATCH", token, { mode }, API_V2_BASE)
+  // Older clients reject Cozy. Let the cycle continue from Unwind to Off.
+  if (skipUnsupportedCozy && mode === "cozy" && token === ciderToken && [400, 422].includes(response?.status)) {
+    return setListeningMode("off")
+  }
   if (!response?.ok) return null
   try {
     // Some Cider versions acknowledge the write without returning a mode.

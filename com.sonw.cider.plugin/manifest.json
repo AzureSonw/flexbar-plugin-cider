@@ -1,7 +1,7 @@
 {
   "name": "Cider",
   "uuid": "com.sonw.cider",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "Sonw",
   "repo": "https://github.com/AzureSonw/flexbar-plugin-cider",
   "entry": "backend/plugin.cjs",
@@ -243,6 +243,30 @@
         },
         "data": {
           "name": "listeningModeUnwind"
+        }
+      },
+      {
+        "title": "Listening Mode - Cozy",
+        "cid": "com.sonw.cider.listeningModeCozy",
+        "config": {
+          "keyType": "default",
+          "clickable": true,
+          "platform": ["windows", "mac"]
+        },
+        "style": {
+          "icon": "mdi mdi-coffee-outline",
+          "width": 120,
+          "iconSize": 26,
+          "fontSize": 14,
+          "showIcon": true,
+          "showTitle": true,
+          "bgColor": "#000000",
+          "borderStyle": "none",
+          "iconPos": { "X": 50, "Y": 30 },
+          "titlePos": { "X": 50, "Y": 78 }
+        },
+        "data": {
+          "name": "listeningModeCozy"
         }
       },
       {

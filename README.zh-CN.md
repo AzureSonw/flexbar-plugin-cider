@@ -4,7 +4,7 @@
 
 [![最新版本](https://img.shields.io/github/v/release/AzureSonw/flexbar-plugin-cider?label=release&color=5865f2)](https://github.com/AzureSonw/flexbar-plugin-cider/releases/latest) [![Cider 4.0](https://img.shields.io/badge/Cider-4.0-ec4899)](#-快速开始) [![FlexDesigner 2.2.2+](https://img.shields.io/badge/FlexDesigner-2.2.2%2B-5865f2)](#-快速开始) [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#-下载与平台支持) [![macOS 15+ 实验性支持](https://img.shields.io/badge/macOS-15%2B%20experimental-6b7280)](#-下载与平台支持) [![MIT 许可证](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[English](README.md) · 当前版本：[v2.0.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.0.0)
+[English](README.md) · 当前版本：[v2.1.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.1.0)
 
 ## ✨ 功能
 
@@ -12,7 +12,7 @@
 - **⏯️ 播放控制：** 上一首、播放/暂停、下一首。
 - **🎨 外观设置：** 可开关的封面播放/暂停图标、自定义进度条颜色，以及系统字体和字号选择。
 - **🔊 音量：** 原生滑块控制 Cider 的播放音量，并同步 Cider 内的音量变化。
-- **🎧 聆听模式：** 按 **Off → Gaming → Unwind → Off** 循环，或用独立按钮直接选择模式。四个按钮均与 Cider 同步。
+- **🎧 聆听模式：** 按 **Off → Gaming → Unwind → Cozy → Off** 循环，或用独立按钮直接选择模式。五个按钮均与 Cider 同步。
 
 ## 🚀 快速开始
 
@@ -70,12 +70,13 @@
 | Play/Pause | 切换播放或暂停。 |
 | Next | 下一首。 |
 | Volume | 调整 Cider 的播放音量，范围为 0–100%。 |
-| Listening Mode | 按 Off → Gaming → Unwind → Off 循环。 |
+| Listening Mode | 按 Off → Gaming → Unwind → Cozy → Off 循环。 |
 | Listening Mode - Off | 直接选择 Off。 |
 | Listening Mode - Gaming | 直接选择 Gaming。 |
 | Listening Mode - Unwind | 直接选择 Unwind。 |
+| Listening Mode - Cozy | 直接选择惬意模式，模拟温暖的咖啡馆听感。 |
 
-循环按钮显示当前模式，独立按钮用蓝色背景高亮当前模式。图标对应：Off 为 `close-box-outline`，Gaming 为 `gamepad-variant-outline`，Unwind 为 `bed-king-outline`。
+循环按钮显示当前模式，独立按钮用蓝色背景高亮当前模式。Off 使用 `close-box-outline`，Gaming 使用 `gamepad-variant-outline`，Unwind 使用 `bed-king-outline`，Cozy（惬意）使用咖啡杯图标 `coffee-outline`。
 
 进度条不能拖动或跳转播放位置；时间信息不可用或按键过窄时会隐藏。调整 Now Playing 宽度后，请应用修改并上传布局。
 

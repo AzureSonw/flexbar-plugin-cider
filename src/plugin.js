@@ -11,13 +11,15 @@ const listeningControls = new Map([
   ["com.sonw.cider.listeningModeOff", "off"],
   ["com.sonw.cider.listeningModeGaming", "game"],
   ["com.sonw.cider.listeningModeUnwind", "antifatigue"],
+  ["com.sonw.cider.listeningModeCozy", "cozy"],
 ])
 const listeningVisuals = {
   off: { title: "Off", icon: "mdi mdi-close-box-outline" },
   game: { title: "Gaming", icon: "mdi mdi-gamepad-variant-outline" },
   antifatigue: { title: "Unwind", icon: "mdi mdi-bed-king-outline" },
+  cozy: { title: "Cozy", icon: "mdi mdi-coffee-outline" },
 }
-const listeningModeOrder = ["off", "game", "antifatigue"]
+const listeningModeOrder = ["off", "game", "antifatigue", "cozy"]
 let currentListeningMode = null
 let listeningToken = ""
 let listeningRevision = 0
@@ -295,7 +297,7 @@ function changeListeningMode(directMode) {
       target = listeningModeOrder[(listeningModeOrder.indexOf(mode) + 1) % listeningModeOrder.length]
     }
     if (revision !== configRevision) return false
-    const mode = await setListeningMode(target)
+    const mode = await setListeningMode(target, { skipUnsupportedCozy: directMode === null })
     if (mode === null || revision !== configRevision) return false
     currentListeningMode = mode
     listeningRevision++

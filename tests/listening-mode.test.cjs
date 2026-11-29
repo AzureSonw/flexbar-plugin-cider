@@ -4,18 +4,19 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { appearance } = require('./support.cjs')
 const source = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'utf8').replace(/^import .*\r?\n/gm, '')
-const modes = ['off', 'game', 'antifatigue']
-const names = ['listeningMode', 'listeningModeOff', 'listeningModeGaming', 'listeningModeUnwind']
-const icons = ['close-box-outline', 'gamepad-variant-outline', 'bed-king-outline']
+const modes = ['off', 'game', 'antifatigue', 'cozy']
+const names = ['listeningMode', 'listeningModeOff', 'listeningModeGaming', 'listeningModeUnwind', 'listeningModeCozy']
+const icons = ['close-box-outline', 'gamepad-variant-outline', 'bed-king-outline', 'coffee-outline']
 const key = (name, uid) => ({ uid, cid: 'com.sonw.cider.' + name, width: 120, style: { width: 120, bgColor: '#121212' } })
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r }); return { promise, resolve } }
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)) }
 
-function api() {
+function api(respond) {
   const calls = []
   let response = { mode: 'off' }, status = 200, fail = false
   const fetch = async (url, options) => {
     calls.push({ url, ...options })
+    if (respond) return respond(options)
     if (fail) throw Error('offline')
     return new Response(status === 204 ? null : typeof response === 'string' ? response : JSON.stringify(response), { status })
   }
@@ -77,6 +78,20 @@ test('v2 PATCH validates before sending, authenticates, and uses authoritative r
   assert.equal(a.calls.length, count)
 })
 
+test('older clients can cycle past a rejected Cozy without changing the direct button behavior', async () => {
+  for (const rejection of [400, 422, 403, 500]) {
+    const a = api(options => {
+      const { mode } = JSON.parse(options.body)
+      return Response.json({ data: { mode } }, { status: mode === 'cozy' ? rejection : 200 })
+    })
+    assert.equal(await a.setListeningMode('cozy'), null)
+    assert.equal(a.calls.length, 1)
+    const invalidMode = rejection === 400 || rejection === 422
+    assert.equal(await a.setListeningMode('cozy', { skipUnsupportedCozy: true }), invalidMode ? 'off' : null)
+    assert.deepEqual(a.calls.slice(1).map(call => JSON.parse(call.body).mode), invalidMode ? ['cozy', 'off'] : ['cozy'])
+  }
+})
+
 test('existing playback and Volume still use authenticated v1 requests', async () => {
   const a = api()
   a.fixture({ volume: 0.72 })
@@ -121,9 +136,9 @@ function harness() {
 function lastDraw(h, name) { return h.draws.findLast(d => d.key.cid === 'com.sonw.cider.' + name) }
 function assertMode(h, mode) {
   const index = modes.indexOf(mode)
-  assert.equal(lastDraw(h, 'listeningMode').key.title, ['Off', 'Gaming', 'Unwind'][index])
+  assert.equal(lastDraw(h, 'listeningMode').key.title, ['Off', 'Gaming', 'Unwind', 'Cozy'][index])
   assert.equal(lastDraw(h, 'listeningMode').key.style.icon, 'mdi mdi-' + icons[index])
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < modes.length; i++) {
     const d = lastDraw(h, names[i + 1])
     assert.equal(d.type, 'draw')
     assert.equal(d.image, undefined)
@@ -138,7 +153,7 @@ test('cycle, direct buttons and external state share native icons, labels and ac
   const original = structuredClone(keys)
   await h.alive(keys)
   assertMode(h, 'off')
-  for (const mode of ['game', 'antifatigue', 'off']) {
+  for (const mode of ['game', 'antifatigue', 'cozy', 'off']) {
     assert.equal((await h.click('listeningMode')).status, 'success')
     assertMode(h, mode) // No timer tick: update is immediate.
   }
@@ -149,6 +164,7 @@ test('cycle, direct buttons and external state share native icons, labels and ac
   }
   h.state('game'); await h.tick(); assertMode(h, 'game')
   h.state('antifatigue'); await h.tick(); assertMode(h, 'antifatigue')
+  h.state('cozy'); await h.tick(); assertMode(h, 'cozy')
   const count = h.draws.length
   await h.tick()
   assert.equal(h.draws.length, count, 'unchanged modes should not redraw')
@@ -160,8 +176,8 @@ test('rapid cycle presses serialize and each uses the latest Cider state', async
   await h.alive(names.map(key))
   h.state('game') // External change just before a click.
   await Promise.all([h.click('listeningMode'), h.click('listeningMode'), h.click('listeningMode')])
-  assert.deepEqual(h.writes, ['antifatigue', 'off', 'game'])
-  assertMode(h, 'game')
+  assert.deepEqual(h.writes, ['antifatigue', 'cozy', 'off'])
+  assertMode(h, 'off')
 })
 
 test('GET failures retain known mode; unknown starts from off; PATCH failure never fakes success', async () => {
@@ -215,7 +231,7 @@ test('PATCH returned mode wins and old credentials cannot update the current cac
 const layouts = [
   ['listeningMode', 'previous', 'nowPlaying', 'volume'],
   ['volume', 'nowPlaying', 'listeningMode', 'previous'],
-  ['listeningModeOff', 'listeningModeGaming', 'listeningModeUnwind', 'nowPlaying'],
+  ['listeningModeOff', 'listeningModeGaming', 'listeningModeUnwind', 'listeningModeCozy', 'nowPlaying'],
   ['previous', 'listeningModeOff', 'nowPlaying', 'listeningModeGaming', 'volume', 'listeningModeUnwind'],
 ]
 test('layouts A/B/C/D replace reused UIDs across all three drawing paths', async () => {
