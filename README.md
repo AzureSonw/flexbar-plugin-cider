@@ -4,7 +4,7 @@ Control Cider from Flexbar with album artwork, live playback progress, playback 
 
 [![Latest release](https://img.shields.io/github/v/release/AzureSonw/flexbar-plugin-cider?label=release&color=5865f2)](https://github.com/AzureSonw/flexbar-plugin-cider/releases/latest) [![Cider 4.0](https://img.shields.io/badge/Cider-4.0-ec4899)](#-quick-start) [![FlexDesigner 2.2.2+](https://img.shields.io/badge/FlexDesigner-2.2.2%2B-5865f2)](#-quick-start) [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#-downloads) [![macOS 15+ experimental](https://img.shields.io/badge/macOS-15%2B%20experimental-6b7280)](#-downloads) [![MIT License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[简体中文](README.zh-CN.md) · Current release: [v2.1.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.1.0)
+[简体中文](README.zh-CN.md) · Current release: [v2.2.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.2.0)
 
 ## ✨ Features
 

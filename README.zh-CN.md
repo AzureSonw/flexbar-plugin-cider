@@ -4,7 +4,7 @@
 
 [![最新版本](https://img.shields.io/github/v/release/AzureSonw/flexbar-plugin-cider?label=release&color=5865f2)](https://github.com/AzureSonw/flexbar-plugin-cider/releases/latest) [![Cider 4.0](https://img.shields.io/badge/Cider-4.0-ec4899)](#-快速开始) [![FlexDesigner 2.2.2+](https://img.shields.io/badge/FlexDesigner-2.2.2%2B-5865f2)](#-快速开始) [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#-下载与平台支持) [![macOS 15+ 实验性支持](https://img.shields.io/badge/macOS-15%2B%20experimental-6b7280)](#-下载与平台支持) [![MIT 许可证](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[English](README.md) · 当前版本：[v2.1.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.1.0)
+[English](README.md) · 当前版本：[v2.2.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.2.0)
 
 ## ✨ 功能
 
