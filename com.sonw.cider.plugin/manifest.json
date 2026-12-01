@@ -270,6 +270,102 @@
         }
       },
       {
+        "title": "Shuffle",
+        "cid": "com.sonw.cider.shuffle",
+        "config": {
+          "keyType": "default",
+          "clickable": true,
+          "platform": ["windows", "mac"]
+        },
+        "style": {
+          "icon": "mdi mdi-shuffle-variant",
+          "width": 120,
+          "iconSize": 26,
+          "fontSize": 14,
+          "showIcon": true,
+          "showTitle": true,
+          "bgColor": "#000000",
+          "borderStyle": "none",
+          "iconPos": { "X": 50, "Y": 30 },
+          "titlePos": { "X": 50, "Y": 78 }
+        },
+        "data": {
+          "name": "shuffle"
+        }
+      },
+      {
+        "title": "Loop",
+        "cid": "com.sonw.cider.repeat",
+        "config": {
+          "keyType": "default",
+          "clickable": true,
+          "platform": ["windows", "mac"]
+        },
+        "style": {
+          "icon": "mdi mdi-repeat",
+          "width": 120,
+          "iconSize": 26,
+          "fontSize": 14,
+          "showIcon": true,
+          "showTitle": true,
+          "bgColor": "#000000",
+          "borderStyle": "none",
+          "iconPos": { "X": 50, "Y": 30 },
+          "titlePos": { "X": 50, "Y": 78 }
+        },
+        "data": {
+          "name": "repeat"
+        }
+      },
+      {
+        "title": "Smart Queue Optimizer",
+        "cid": "com.sonw.cider.smartQueue",
+        "config": {
+          "keyType": "default",
+          "clickable": true,
+          "platform": ["windows", "mac"]
+        },
+        "style": {
+          "icon": "mdi mdi-auto-fix",
+          "width": 120,
+          "iconSize": 26,
+          "fontSize": 14,
+          "showIcon": true,
+          "showTitle": true,
+          "bgColor": "#000000",
+          "borderStyle": "none",
+          "iconPos": { "X": 50, "Y": 30 },
+          "titlePos": { "X": 50, "Y": 78 }
+        },
+        "data": {
+          "name": "smartQueue"
+        }
+      },
+      {
+        "title": "Autoplay",
+        "cid": "com.sonw.cider.autoplay",
+        "config": {
+          "keyType": "default",
+          "clickable": true,
+          "platform": ["windows", "mac"]
+        },
+        "style": {
+          "icon": "mdi mdi-all-inclusive",
+          "width": 120,
+          "iconSize": 26,
+          "fontSize": 14,
+          "showIcon": true,
+          "showTitle": true,
+          "bgColor": "#000000",
+          "borderStyle": "none",
+          "iconPos": { "X": 50, "Y": 30 },
+          "titlePos": { "X": 50, "Y": 78 }
+        },
+        "data": {
+          "name": "autoplay"
+        }
+      },
+      {
         "title": "Volume",
         "cid": "com.sonw.cider.volume",
         "config": {

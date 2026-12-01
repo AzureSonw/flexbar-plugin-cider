@@ -1,5 +1,5 @@
 import { plugin, logger } from "@eniac/flexdesigner"
-import { setCiderToken, testConnection, getTrackInfo, togglePlayPause, nextTrack, previousTrack, getVolume, setVolume, getListeningMode, setListeningMode, getPlaybackProgress } from "./musicControl"
+import { setCiderToken, testConnection, getTrackInfo, togglePlayPause, nextTrack, previousTrack, getVolume, setVolume, getListeningMode, setListeningMode, getPlaybackProgress, getShuffle, toggleShuffle, getRepeat, toggleRepeat, getSmartQueue, toggleSmartQueue, getAutoplay, toggleAutoplay } from "./musicControl"
 import { renderNowPlaying } from "./canvasRenderer"
 import { getAvailableFontFamilies, normalizeAppearance } from "./appearance"
 
@@ -20,6 +20,38 @@ const listeningVisuals = {
   cozy: { title: "Cozy", icon: "mdi mdi-coffee-outline" },
 }
 const listeningModeOrder = ["off", "game", "antifatigue", "cozy"]
+// Shuffle, Loop, Smart Queue Optimizer and Autoplay are independent Cider toggles.
+// API functions are wrapped so they are only resolved when a key is on the layout.
+const toggleControls = new Map([
+  ["com.sonw.cider.shuffle", {
+    get: () => getShuffle(), toggle: () => toggleShuffle(),
+    visual: enabled => ({ title: "Shuffle", icon: enabled === false ? "mdi mdi-shuffle-disabled" : "mdi mdi-shuffle-variant", active: enabled === true }),
+  }],
+  ["com.sonw.cider.repeat", {
+    get: () => getRepeat(), toggle: () => toggleRepeat(),
+    visual: mode => ({
+      none: { title: "Loop Off", icon: "mdi mdi-repeat-off", active: false },
+      one: { title: "Loop One", icon: "mdi mdi-repeat-once", active: true },
+      all: { title: "Loop All", icon: "mdi mdi-repeat", active: true },
+    })[mode] ?? { title: "Loop", icon: "mdi mdi-repeat", active: false },
+  }],
+  ["com.sonw.cider.smartQueue", {
+    get: () => getSmartQueue(), toggle: () => toggleSmartQueue(),
+    visual: state => ({
+      title: state?.busy || state?.pending ? "Optimizing" : "Smart Queue",
+      icon: "mdi mdi-auto-fix",
+      active: state?.enabled === true,
+    }),
+  }],
+  ["com.sonw.cider.autoplay", {
+    get: () => getAutoplay(), toggle: () => toggleAutoplay(),
+    visual: enabled => ({ title: "Autoplay", icon: "mdi mdi-all-inclusive", active: enabled === true }),
+  }],
+])
+const toggleStates = new Map([...toggleControls.keys()].map(cid => [cid, { value: null, revision: 0, pending: 0, queue: Promise.resolve() }]))
+const activeToggleKeys = new Map()
+let toggleRefreshPromise
+let toggleRefreshAgain = false
 let currentListeningMode = null
 let listeningToken = ""
 let listeningRevision = 0
@@ -117,6 +149,11 @@ function applyConfig(config) {
     listeningToken = token
     currentListeningMode = null
     for (const entry of activeListeningModeKeys.values()) entry.visualState = undefined
+    for (const state of toggleStates.values()) {
+      state.value = null
+      state.revision++
+    }
+    for (const entry of activeToggleKeys.values()) entry.visualState = undefined
     volumeRevision++
     pendingVolume = null
     for (const entry of activeVolumeKeys.values()) entry.value = undefined
@@ -311,6 +348,90 @@ function changeListeningMode(directMode) {
   return operation
 }
 
+async function drawToggles() {
+  const revision = configRevision
+  for (const [id, entry] of activeToggleKeys) {
+    if (revision !== configRevision) break
+    if (activeToggleKeys.get(id) !== entry) continue
+    const visual = toggleControls.get(entry.key.cid).visual(toggleStates.get(entry.key.cid).value)
+    const visualState = JSON.stringify(visual)
+    if (entry.visualState === visualState) continue
+    const drawKey = {
+      ...entry.key,
+      title: visual.title,
+      style: {
+        ...entry.key.style,
+        icon: visual.icon,
+        showImage: false,
+        showIcon: true,
+        showTitle: true,
+        bgColor: visual.active ? "#244a66" : entry.key.style?.bgColor || "#000000",
+      },
+    }
+    try {
+      const result = await plugin.draw(entry.serialNumber, drawKey, "draw")
+      if (result?.status !== "error" && revision === configRevision && activeToggleKeys.get(id) === entry) {
+        entry.visualState = visualState
+      }
+    } catch {
+      // Retry disconnected keys on the next shared refresh.
+    }
+  }
+}
+
+async function refreshToggles() {
+  if (!activeToggleKeys.size) return
+  if (toggleRefreshPromise) {
+    toggleRefreshAgain = true
+    return toggleRefreshPromise
+  }
+  toggleRefreshPromise = (async () => {
+    do {
+      toggleRefreshAgain = false
+      if (!activeToggleKeys.size) break
+      // Only poll the endpoints that are on a layout, and never during a write.
+      const used = new Set([...activeToggleKeys.values()].map(entry => entry.key.cid))
+      await Promise.all([...used].map(async cid => {
+        const state = toggleStates.get(cid)
+        if (state.pending) return
+        const revision = state.revision
+        let value = null
+        try { value = await toggleControls.get(cid).get() } catch { value = null }
+        // A GET that started before a click or credential change cannot roll it back.
+        if (value !== null && revision === state.revision && !state.pending) state.value = value
+      }))
+      await drawToggles()
+    } while (toggleRefreshAgain)
+  })().catch(() => {
+    // A v2 failure must not interrupt playback, artwork, or Volume refreshes.
+  }).finally(() => {
+    toggleRefreshPromise = null
+  })
+  return toggleRefreshPromise
+}
+
+function changeToggle(cid) {
+  const state = toggleStates.get(cid)
+  const revision = configRevision
+  state.pending++
+  state.revision++ // Invalidate a poll that started before this click.
+  const operation = state.queue.then(async () => {
+    if (revision !== configRevision) return false
+    const result = await toggleControls.get(cid).toggle()
+    if (!result?.success || revision !== configRevision) return false
+    state.revision++
+    // Unknown after a successful write is shown as unknown, never as a guessed state.
+    state.value = result.state ?? null
+    await drawToggles()
+    return true
+  }).catch(() => false).finally(() => {
+    state.pending--
+  })
+  // Serialize rapid presses so each toggle starts from the previous result.
+  state.queue = operation
+  return operation
+}
+
 function changeVolume(volume) {
   pendingVolume = volume
   volumeRevision++
@@ -358,6 +479,9 @@ plugin.on("plugin.alive", async ({ serialNumber, keys }) => {
   for (const [id, entry] of activeListeningModeKeys) {
     if (entry.serialNumber === serialNumber) activeListeningModeKeys.delete(id)
   }
+  for (const [id, entry] of activeToggleKeys) {
+    if (entry.serialNumber === serialNumber) activeToggleKeys.delete(id)
+  }
   for (const key of keys) {
     if (key.cid === "com.sonw.cider.nowPlaying") {
       activeKeys.set(keyId(serialNumber, key), { serialNumber, key })
@@ -368,9 +492,12 @@ plugin.on("plugin.alive", async ({ serialNumber, keys }) => {
     if (listeningControls.has(key.cid)) {
       activeListeningModeKeys.set(keyId(serialNumber, key), { serialNumber, key })
     }
+    if (toggleControls.has(key.cid)) {
+      activeToggleKeys.set(keyId(serialNumber, key), { serialNumber, key })
+    }
   }
   await loadConfig()
-  await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode()])
+  await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode(), refreshToggles()])
 })
 
 plugin.on("plugin.dead", ({ serialNumber, keys }) => {
@@ -378,6 +505,7 @@ plugin.on("plugin.dead", ({ serialNumber, keys }) => {
     activeKeys.delete(keyId(serialNumber, key))
     activeVolumeKeys.delete(keyId(serialNumber, key))
     activeListeningModeKeys.delete(keyId(serialNumber, key))
+    activeToggleKeys.delete(keyId(serialNumber, key))
   }
   if (!activeKeys.size) resetOverlay()
 })
@@ -395,7 +523,7 @@ plugin.on("plugin.config.updated", async (payload) => {
   }
   const { tokenChanged, appearanceChanged } = applyConfig(config)
   if (tokenChanged) {
-    await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode()])
+    await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode(), refreshToggles()])
   } else if (appearanceChanged) {
     // Reuse the existing playback snapshot; appearance changes need no API poll.
     await refreshNowPlaying(false, true)
@@ -414,6 +542,11 @@ plugin.on("ui.message", async (payload) => {
 plugin.on("plugin.data", async ({ data }) => {
   if (listeningControls.has(data?.key?.cid)) {
     const success = await changeListeningMode(listeningControls.get(data.key.cid))
+    return { status: success ? "success" : "error" }
+  }
+  if (toggleControls.has(data?.key?.cid)) {
+    const success = await changeToggle(data.key.cid)
+    if (!success) void refreshToggles() // Re-read Cider so a rejected write shows the real state.
     return { status: success ? "success" : "error" }
   }
   if (data?.key?.cid === "com.sonw.cider.volume") {
@@ -444,6 +577,7 @@ plugin.on("plugin.data", async ({ data }) => {
 setInterval(() => {
   void refreshVolume()
   void refreshListeningMode()
+  void refreshToggles()
 }, 3000).unref()
 setInterval(() => { void refreshNowPlaying(false) }, 1000).unref()
 plugin.start()

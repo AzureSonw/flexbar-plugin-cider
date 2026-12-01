@@ -1,6 +1,6 @@
 # 🎵 Cider for Flexbar
 
-Control Cider from Flexbar with album artwork, live playback progress, playback buttons, Volume, and Listening Mode.
+Control Cider from Flexbar with album artwork, live playback progress, playback buttons, Volume, Listening Mode, and playback toggles.
 
 [![Latest release](https://img.shields.io/github/v/release/AzureSonw/flexbar-plugin-cider?label=release&color=5865f2)](https://github.com/AzureSonw/flexbar-plugin-cider/releases/latest) [![Cider 4.0](https://img.shields.io/badge/Cider-4.0-ec4899)](#-quick-start) [![FlexDesigner 2.2.2+](https://img.shields.io/badge/FlexDesigner-2.2.2%2B-5865f2)](#-quick-start) [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#-downloads) [![macOS 15+ experimental](https://img.shields.io/badge/macOS-15%2B%20experimental-6b7280)](#-downloads) [![MIT License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
@@ -13,6 +13,7 @@ Control Cider from Flexbar with album artwork, live playback progress, playback 
 - **🎨 Appearance:** Optional play/pause icons on the cover, a custom timeline color, and system fonts with adjustable text size.
 - **🔊 Volume:** A native slider controls Cider's playback volume and follows changes made in Cider.
 - **🎧 Listening Mode:** Cycle **Off → Gaming → Unwind → Cozy → Off**, or select a mode directly. All five controls stay synchronized with Cider.
+- **🔀 Playback toggles:** Shuffle, Loop, Smart Queue Optimizer, and Autoplay (∞) buttons show Cider's current state and follow changes made in Cider.
 
 ## 🚀 Quick Start
 
@@ -75,8 +76,14 @@ With auto-hide enabled, using either Play/Pause control or changing playback dir
 | Listening Mode - Gaming | Selects Gaming. |
 | Listening Mode - Unwind | Selects Unwind. |
 | Listening Mode - Cozy | Selects Cozy, the warm café preset. |
+| Shuffle | Turns Shuffle on or off. |
+| Loop | Switches Cider's repeat mode; shows Loop Off, Loop All, or Loop One. |
+| Smart Queue Optimizer | Turns Smart Queue Optimizer on or off. Requires Automix in Cider. |
+| Autoplay | Turns Autoplay (∞) on or off: Cider keeps playing recommendations after the queue ends. |
 
 The cycle button shows the current mode. Direct buttons highlight the active mode in blue. Off uses `close-box-outline`, Gaming uses `gamepad-variant-outline`, Unwind uses `bed-king-outline`, and Cozy uses `coffee-outline`.
+
+Shuffle, Loop, Smart Queue Optimizer, and Autoplay highlight in blue when on and update within about 3 seconds after a change in Cider. A press that Cider rejects leaves the key showing Cider's real state. Smart Queue Optimizer shows **Optimizing** while Cider is working on the queue.
 
 The timeline cannot be dragged or used to seek. It hides when timing is unavailable or the key is too narrow. After resizing Now Playing, apply the change and upload the layout.
 
@@ -102,6 +109,7 @@ Match FlexDesigner's architecture: Intel FlexDesigner running under Rosetta need
 | **Set Cider Token** appears | Configure and save the token in **FlexDesigner → Settings → Application → Cider**. |
 | An update appears inactive | Save and upload the layout, then restart FlexDesigner to clear an older linked backend. |
 | Missing characters | Install a system font for the affected language; fonts are not bundled. |
+| Smart Queue Optimizer does not switch | Turn on Automix in Cider, and make sure the token has Queue access. |
 
 ## 🛠️ Build from Source
 

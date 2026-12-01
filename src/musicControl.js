@@ -159,6 +159,66 @@ export async function getListeningMode() {
   }
 }
 
+const REPEAT_MODES = ["none", "one", "all"]
+
+function v2Payload(body) {
+  return body !== null && typeof body === "object" && body.data !== null && typeof body.data === "object" ? body.data : body
+}
+
+function enabledFromResponse(body) {
+  const enabled = v2Payload(body)?.enabled
+  return typeof enabled === "boolean" ? enabled : null
+}
+
+function repeatFromResponse(body) {
+  const mode = v2Payload(body)?.mode
+  return REPEAT_MODES.includes(mode) ? mode : null
+}
+
+function smartQueueFromResponse(body) {
+  const enabled = enabledFromResponse(body)
+  if (enabled === null) return null
+  const data = v2Payload(body)
+  return { enabled, busy: data.busy === true, pending: data.pending === true }
+}
+
+async function readV2State(endpoint, parse, token = ciderToken) {
+  const response = await request(endpoint, "GET", token, undefined, API_V2_BASE)
+  if (!response?.ok) return null
+  try {
+    return parse(await response.json())
+  } catch {
+    return null
+  }
+}
+
+// POST {endpoint}/toggle. A write is successful only when Cider accepts it. The new
+// state comes from the response, or from a follow-up GET with the same credentials;
+// if neither is readable the state is reported as unknown rather than guessed.
+async function toggleV2State(endpoint, parse) {
+  const token = ciderToken
+  const response = await request(`${endpoint}/toggle`, "POST", token, undefined, API_V2_BASE)
+  if (!response?.ok) return { success: false, state: null }
+  let state = null
+  try {
+    const text = await response.text()
+    state = text ? parse(JSON.parse(text)) : null
+  } catch {
+    state = null
+  }
+  if (state === null && token === ciderToken) state = await readV2State(endpoint, parse, token)
+  return { success: true, state }
+}
+
+export const getShuffle = () => readV2State("/playback/shuffle", enabledFromResponse)
+export const toggleShuffle = () => toggleV2State("/playback/shuffle", enabledFromResponse)
+export const getRepeat = () => readV2State("/playback/repeat", repeatFromResponse)
+export const toggleRepeat = () => toggleV2State("/playback/repeat", repeatFromResponse)
+export const getSmartQueue = () => readV2State("/queue/smart-optimizer", smartQueueFromResponse)
+export const toggleSmartQueue = () => toggleV2State("/queue/smart-optimizer", smartQueueFromResponse)
+export const getAutoplay = () => readV2State("/playback/autoplay", enabledFromResponse)
+export const toggleAutoplay = () => toggleV2State("/playback/autoplay", enabledFromResponse)
+
 export async function setListeningMode(mode, { skipUnsupportedCozy = false } = {}) {
   if (!LISTENING_MODES.includes(mode)) return null
   const token = ciderToken
