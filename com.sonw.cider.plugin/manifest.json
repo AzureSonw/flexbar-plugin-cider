@@ -1,7 +1,7 @@
 {
   "name": "Cider",
   "uuid": "com.sonw.cider",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": "Sonw",
   "repo": "https://github.com/AzureSonw/flexbar-plugin-cider",
   "entry": "backend/plugin.cjs",
@@ -79,6 +79,7 @@
         "style": {
           "icon": "mdi mdi-play-pause",
           "width": 80,
+          "bgColor": "#000000",
           "showTitle": false
         },
         "data": {

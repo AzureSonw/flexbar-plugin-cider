@@ -219,6 +219,15 @@ export const toggleSmartQueue = () => toggleV2State("/queue/smart-optimizer", sm
 export const getAutoplay = () => readV2State("/playback/autoplay", enabledFromResponse)
 export const toggleAutoplay = () => toggleV2State("/playback/autoplay", enabledFromResponse)
 
+function playbackStateFromResponse(body) {
+  const state = v2Payload(body)?.state
+  return typeof state === "string" && state ? state : null
+}
+
+// Same v2 snapshot as getPlaybackProgress, but the state does not depend on valid
+// timing, so streams without a duration still report playing or paused.
+export const getPlaybackState = () => readV2State("/playback", playbackStateFromResponse)
+
 export async function setListeningMode(mode, { skipUnsupportedCozy = false } = {}) {
   if (!LISTENING_MODES.includes(mode)) return null
   const token = ciderToken

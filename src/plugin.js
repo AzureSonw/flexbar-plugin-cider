@@ -1,5 +1,5 @@
 import { plugin, logger } from "@eniac/flexdesigner"
-import { setCiderToken, testConnection, getTrackInfo, togglePlayPause, nextTrack, previousTrack, getVolume, setVolume, getListeningMode, setListeningMode, getPlaybackProgress, getShuffle, toggleShuffle, getRepeat, toggleRepeat, getSmartQueue, toggleSmartQueue, getAutoplay, toggleAutoplay } from "./musicControl"
+import { setCiderToken, testConnection, getTrackInfo, togglePlayPause, nextTrack, previousTrack, getVolume, setVolume, getListeningMode, setListeningMode, getPlaybackProgress, getPlaybackState, getShuffle, toggleShuffle, getRepeat, toggleRepeat, getSmartQueue, toggleSmartQueue, getAutoplay, toggleAutoplay } from "./musicControl"
 import { renderNowPlaying } from "./canvasRenderer"
 import { getAvailableFontFamilies, normalizeAppearance } from "./appearance"
 
@@ -52,6 +52,14 @@ const toggleStates = new Map([...toggleControls.keys()].map(cid => [cid, { value
 const activeToggleKeys = new Map()
 let toggleRefreshPromise
 let toggleRefreshAgain = false
+// The Play/Pause key shows the action a press performs, like the Now Playing overlay.
+// Any other state (stopped, offline, unknown) redraws the key exactly as the layout has it.
+const playPauseIcons = { playing: "mdi mdi-pause", paused: "mdi mdi-play" }
+const activePlayPauseKeys = new Map()
+let playbackState = null
+let playPauseReadRevision = 0
+let playPauseRefreshPromise
+let playPauseRefreshAgain = false
 let currentListeningMode = null
 let listeningToken = ""
 let listeningRevision = 0
@@ -154,6 +162,8 @@ function applyConfig(config) {
       state.revision++
     }
     for (const entry of activeToggleKeys.values()) entry.visualState = undefined
+    playbackState = null
+    for (const entry of activePlayPauseKeys.values()) entry.visual = undefined
     volumeRevision++
     pendingVolume = null
     for (const entry of activeVolumeKeys.values()) entry.value = undefined
@@ -432,6 +442,63 @@ function changeToggle(cid) {
   return operation
 }
 
+async function drawPlayPause() {
+  const revision = configRevision
+  const readRevision = playPauseReadRevision
+  const icon = playPauseIcons[playbackState] ?? null
+  const visual = icon ?? "layout"
+  for (const [id, entry] of activePlayPauseKeys) {
+    // A press or credential change during this loop makes the state stale; a fresh read follows.
+    if (revision !== configRevision || readRevision !== playPauseReadRevision) break
+    if (activePlayPauseKeys.get(id) !== entry) continue
+    if (entry.visual === visual) continue
+    const style = { ...entry.key.style }
+    // Existing layouts may carry the old gray fill after a plugin update.
+    if (!style.bgColor || ["#424242", "#707070"].includes(style.bgColor)) style.bgColor = "#000000"
+    if (icon) Object.assign(style, { icon, showImage: false, showIcon: true })
+    const drawKey = { ...entry.key, style }
+    try {
+      const result = await plugin.draw(entry.serialNumber, drawKey, "draw")
+      if (result?.status !== "error" && revision === configRevision && activePlayPauseKeys.get(id) === entry) {
+        entry.visual = visual
+      }
+    } catch {
+      // Retry disconnected keys on the next shared refresh.
+    }
+  }
+}
+
+// Timer ticks pass priority = false and never queue behind a slow read, so a slow Cider
+// cannot keep plugin.alive or a token change waiting. Layout changes, presses and token
+// changes queue exactly one fresh read after the one in flight.
+async function refreshPlayPause(priority = true) {
+  if (!activePlayPauseKeys.size) return
+  if (playPauseRefreshPromise) {
+    if (priority) playPauseRefreshAgain = true
+    return playPauseRefreshPromise
+  }
+  playPauseRefreshPromise = (async () => {
+    do {
+      playPauseRefreshAgain = false
+      if (!activePlayPauseKeys.size) break
+      const revision = configRevision
+      const readRevision = playPauseReadRevision
+      let state = null
+      try { state = await getPlaybackState() } catch { state = null }
+      // A read sent before a press or credential change may show the old state; drop it.
+      if (revision !== configRevision || readRevision !== playPauseReadRevision) continue
+      // An unreadable state is shown as unknown, never as the last known state.
+      playbackState = state
+      await drawPlayPause()
+    } while (playPauseRefreshAgain)
+  })().catch(() => {
+    // A playback-state failure must not interrupt the other controls.
+  }).finally(() => {
+    playPauseRefreshPromise = null
+  })
+  return playPauseRefreshPromise
+}
+
 function changeVolume(volume) {
   pendingVolume = volume
   volumeRevision++
@@ -482,6 +549,9 @@ plugin.on("plugin.alive", async ({ serialNumber, keys }) => {
   for (const [id, entry] of activeToggleKeys) {
     if (entry.serialNumber === serialNumber) activeToggleKeys.delete(id)
   }
+  for (const [id, entry] of activePlayPauseKeys) {
+    if (entry.serialNumber === serialNumber) activePlayPauseKeys.delete(id)
+  }
   for (const key of keys) {
     if (key.cid === "com.sonw.cider.nowPlaying") {
       activeKeys.set(keyId(serialNumber, key), { serialNumber, key })
@@ -495,9 +565,12 @@ plugin.on("plugin.alive", async ({ serialNumber, keys }) => {
     if (toggleControls.has(key.cid)) {
       activeToggleKeys.set(keyId(serialNumber, key), { serialNumber, key })
     }
+    if (key.cid === "com.sonw.cider.playPause") {
+      activePlayPauseKeys.set(keyId(serialNumber, key), { serialNumber, key })
+    }
   }
   await loadConfig()
-  await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode(), refreshToggles()])
+  await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode(), refreshToggles(), refreshPlayPause()])
 })
 
 plugin.on("plugin.dead", ({ serialNumber, keys }) => {
@@ -506,6 +579,7 @@ plugin.on("plugin.dead", ({ serialNumber, keys }) => {
     activeVolumeKeys.delete(keyId(serialNumber, key))
     activeListeningModeKeys.delete(keyId(serialNumber, key))
     activeToggleKeys.delete(keyId(serialNumber, key))
+    activePlayPauseKeys.delete(keyId(serialNumber, key))
   }
   if (!activeKeys.size) resetOverlay()
 })
@@ -523,7 +597,7 @@ plugin.on("plugin.config.updated", async (payload) => {
   }
   const { tokenChanged, appearanceChanged } = applyConfig(config)
   if (tokenChanged) {
-    await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode(), refreshToggles()])
+    await Promise.all([refreshNowPlaying(), refreshVolume(), refreshListeningMode(), refreshToggles(), refreshPlayPause()])
   } else if (appearanceChanged) {
     // Reuse the existing playback snapshot; appearance changes need no API poll.
     await refreshNowPlaying(false, true)
@@ -566,11 +640,16 @@ plugin.on("plugin.data", async ({ data }) => {
   if (!action) return { status: "error" }
   const session = overlaySession
   const revision = configRevision
+  const press = action === togglePlayPause
+  // Reads sent before or during a press can return the old state; only later reads may draw.
+  if (press) playPauseReadRevision++
   const success = await action()
-  if (success && action === togglePlayPause && session === overlaySession && revision === configRevision) {
+  if (press) playPauseReadRevision++
+  if (success && press && session === overlaySession && revision === configRevision) {
     overlayActionPending = true
   }
   void refreshNowPlaying()
+  void refreshPlayPause()
   return { status: success ? "success" : "error" }
 })
 
@@ -579,7 +658,10 @@ setInterval(() => {
   void refreshListeningMode()
   void refreshToggles()
 }, 3000).unref()
-setInterval(() => { void refreshNowPlaying(false) }, 1000).unref()
+setInterval(() => {
+  void refreshNowPlaying(false)
+  void refreshPlayPause(false)
+}, 1000).unref()
 plugin.start()
 // This SDK can read config only after its WebSocket connection opens.
 plugin.transport.ws.once("open", loadConfig)

@@ -4,12 +4,12 @@ Control Cider from Flexbar with album artwork, live playback progress, playback 
 
 [![Latest release](https://img.shields.io/github/v/release/AzureSonw/flexbar-plugin-cider?label=release&color=5865f2)](https://github.com/AzureSonw/flexbar-plugin-cider/releases/latest) [![Cider 4.0](https://img.shields.io/badge/Cider-4.0-ec4899)](#-quick-start) [![FlexDesigner 2.2.2+](https://img.shields.io/badge/FlexDesigner-2.2.2%2B-5865f2)](#-quick-start) [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#-downloads) [![macOS 15+ experimental](https://img.shields.io/badge/macOS-15%2B%20experimental-6b7280)](#-downloads) [![MIT License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[简体中文](README.zh-CN.md) · Current release: [v2.2.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.2.0)
+[简体中文](README.zh-CN.md) · Current release: [v2.3.0](https://github.com/AzureSonw/flexbar-plugin-cider/releases/tag/v2.3.0)
 
 ## ✨ Features
 
 - **🎵 Now Playing:** Album artwork, Unicode title/artist, and a thin live timeline below the artist. The timeline scales with the key width and is display-only; tap anywhere on the key to play/pause.
-- **⏯️ Playback:** Previous, Play/Pause, and Next buttons.
+- **⏯️ Playback:** Previous, Play/Pause, and Next buttons. The Play/Pause icon follows Cider: Pause while playing, Play while paused.
 - **🎨 Appearance:** Optional play/pause icons on the cover, a custom timeline color, and system fonts with adjustable text size.
 - **🔊 Volume:** A native slider controls Cider's playback volume and follows changes made in Cider.
 - **🎧 Listening Mode:** Cycle **Off → Gaming → Unwind → Cozy → Off**, or select a mode directly. All five controls stay synchronized with Cider.
@@ -68,7 +68,7 @@ With auto-hide enabled, using either Play/Pause control or changing playback dir
 | --- | --- |
 | Now Playing | Shows artwork, title/artist, and a playback timeline; tap to play/pause. |
 | Previous | Goes to the previous track. |
-| Play/Pause | Toggles playback. |
+| Play/Pause | Toggles playback. The icon follows Cider: a pause icon while playing, a play icon while paused. When the state is unknown (stopped, Cider offline) the key returns to its own layout look, including a custom image or hidden icon. |
 | Next | Goes to the next track. |
 | Volume | Adjusts Cider's playback volume from 0–100%. |
 | Listening Mode | Cycles Off → Gaming → Unwind → Cozy → Off. |

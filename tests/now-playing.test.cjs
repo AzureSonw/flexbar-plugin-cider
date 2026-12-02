@@ -23,10 +23,10 @@ function harness(renderImage = render) {
     setSlider: async (serialNumber, key, value) => { sliders.push({ serialNumber, key, value }) },
   }
   const action = name => async () => { actions.push(name); return true }
-  const names = ['plugin', 'logger', 'setCiderToken', 'testConnection', 'getTrackInfo', 'togglePlayPause', 'nextTrack', 'previousTrack', 'getVolume', 'setVolume', 'renderNowPlaying', 'setInterval', 'getPlaybackProgress']
+  const names = ['plugin', 'logger', 'setCiderToken', 'testConnection', 'getTrackInfo', 'togglePlayPause', 'nextTrack', 'previousTrack', 'getVolume', 'setVolume', 'renderNowPlaying', 'setInterval', 'getPlaybackProgress', 'getPlaybackState']
   new Function(...names, ...Object.keys(appearance), readSource('plugin.js'))(plugin, { warn: msg => warnings.push(msg) }, () => {}, async () => true, async () => track,
     action('playpause'), action('next'), action('previous'), async () => 0.72, action('volume'), renderImage,
-    callback => { timer = callback; return { unref() {} } }, async () => null, ...Object.values(appearance))
+    callback => { timer = callback; return { unref() {} } }, async () => null, async () => 'playing', ...Object.values(appearance))
   return { handlers, draws, sliders, actions, warnings, tick: () => timer(),
     alive: (keys, serialNumber = 'device-a') => handlers['plugin.alive']({ serialNumber, keys }) }
 }
@@ -105,8 +105,17 @@ for (const width of [300, 480, 600, 800]) {
       h.draws.length = 0; h.sliders.length = 0
       await h.alive(keys)
       const expected = keys.find(k => k.cid.endsWith('.nowPlaying'))
-      assert.ok(h.draws.length)
-      for (const d of h.draws) {
+      const playPause = keys.filter(k => k.cid.endsWith('.playPause'))
+      // Artwork goes only to Now Playing; Play/Pause keys get a native icon draw.
+      const safeTarget = d => d.type === 'base64'
+        ? d.key.uid === expected.uid
+        : d.type === 'draw' && d.image === undefined && playPause.some(k => k.uid === d.key.uid)
+      const artwork = h.draws.filter(d => d.type === 'base64')
+      assert.ok(artwork.length)
+      assert.ok(h.draws.every(safeTarget))
+      assert.equal(h.draws.some(d => d.type === 'draw'), playPause.length > 0)
+      for (const d of h.draws.filter(d => d.type === 'draw')) assert.equal(d.key.style.icon, 'mdi mdi-pause')
+      for (const d of artwork) {
         assert.equal(d.key.uid, expected.uid)
         assert.equal(d.key.width, width); assert.equal(d.key.style.width, width)
         const png = Buffer.from(d.image.split(',')[1], 'base64')
@@ -119,7 +128,7 @@ for (const width of [300, 480, 600, 800]) {
         assert.equal(h.actions.at(-1), ['nowPlaying', 'playPause'].includes(name) ? 'playpause' : name)
       }
       await settle()
-      assert.ok(h.draws.every(d => d.key.uid === expected.uid))
+      assert.ok(h.draws.every(safeTarget))
     })
   }
 }
